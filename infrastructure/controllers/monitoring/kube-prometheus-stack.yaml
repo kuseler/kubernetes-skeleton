@@ -1,0 +1,113 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-prometheus-stack
+  namespace: monitoring
+spec:
+  interval: 30m
+  timeout: 10m
+  chart:
+    spec:
+      chart: kube-prometheus-stack
+      version: "94.6.0"
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+        namespace: flux-system
+      interval: 12h
+  install:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  values:
+    alertmanager:
+      enabled: false
+
+    # Disable k3s-inapplicable control-plane scrapers to save RAM and avoid down targets
+    kubeControllerManager:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeProxy:
+      enabled: false
+
+    prometheus:
+      prometheusSpec:
+        retention: 24h
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 768Mi
+
+    prometheusOperator:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+
+    grafana:
+      enabled: true
+      adminUser: admin
+      adminPassword: admin
+      grafana.ini:
+        auth.anonymous:
+          enabled: true
+          org_role: Admin
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 384Mi
+      sidecar:
+        datasources:
+          alertmanager:
+            enabled: false
+      additionalDataSources:
+        - name: Loki
+          uid: loki
+          type: loki
+          access: proxy
+          url: http://loki.monitoring.svc.cluster.local:3100
+          jsonData:
+            derivedFields:
+              - datasourceUid: tempo
+                matcherRegex: '"trace_?[iI][dD]":"?([a-fA-F0-9]+)"?'
+                name: TraceID
+                url: "$${__value.raw}"
+        - name: Tempo
+          uid: tempo
+          type: tempo
+          access: proxy
+          # Tempo chart 3.x exposes its HTTP API on port 3200
+          url: http://tempo.monitoring.svc.cluster.local:3200
+          jsonData:
+            tracesToLogsV2:
+              datasourceUid: loki
+              spanStartTimeShift: "-1h"
+              spanEndTimeShift: "1h"
+              tags:
+                - key: "pod"
+                  value: "pod"
+                - key: "namespace"
+                  value: "namespace"
+                - key: "k8s.pod.name"
+                  value: "pod"
+                - key: "k8s.namespace.name"
+                  value: "namespace"
+              filterByTraceID: false
+              filterBySpanID: false
+            lokiSearch:
+              datasourceUid: loki
+            nodeGraph:
+              enabled: true

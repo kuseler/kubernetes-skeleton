@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: "3"
+
+vars:
+  CLUSTER_NAME: '{{.CLUSTER_NAME | default "dev-cluster"}}'
+  REGISTRY_NAME: '{{.REGISTRY_NAME | default "k3d-registry.localhost"}}'
+  GITHUB_BRANCH: '{{.GITHUB_BRANCH | default "main"}}'
+  GITHUB_PERSONAL: '{{.GITHUB_PERSONAL | default "true"}}'
+
+tasks:
+  default:
+    desc: List available tasks
+    silent: true
+    cmds:
+      - task --list
+
+  up:
+    desc: Create the local k3d cluster and registry
+    cmds:
+      - k3d cluster create --config k3d-config.yaml
+
+  bootstrap:
+    desc: Bootstrap FluxCD against GITHUB_USER/GITHUB_REPO
+    requires:
+      vars:
+        - GITHUB_USER
+        - GITHUB_REPO
+    cmds:
+      - >-
+        flux bootstrap github
+        --owner={{.GITHUB_USER}}
+        --repository={{.GITHUB_REPO}}
+        --branch={{.GITHUB_BRANCH}}
+        --path=./clusters/local
+        --personal={{.GITHUB_PERSONAL}}
+
+  reconcile:
+    desc: Trigger an immediate Flux reconciliation
+    cmds:
+      - flux reconcile kustomization flux-system --with-source
+
+  down:
+    desc: Delete the local k3d cluster and registry
+    cmds:
+      - k3d cluster delete {{.CLUSTER_NAME}}
+      - k3d registry delete {{.REGISTRY_NAME}} 2>/dev/null || true
+
+  lint:
+    desc: Run local manifest, pinning, and kustomize validation
+    cmds:
+      - ./scripts/validate.sh
+
+  lint-helm:
+    desc: Run full validation including Helm chart template rendering
+    cmds:
+      - ./scripts/validate.sh --helm

@@ -1,0 +1,8 @@
+.DS_Store
+*.bak
+*.tmp
+.kubeconfig
+kubeconfig
+.env
+.env.local
+.direnv/
