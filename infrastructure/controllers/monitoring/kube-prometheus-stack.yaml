@@ -70,6 +70,10 @@ spec:
         limits:
           memory: 384Mi
       sidecar:
+        dashboards:
+          folderAnnotation: grafana_folder
+          provider:
+            foldersFromFilesStructure: true
         datasources:
           alertmanager:
             enabled: false
