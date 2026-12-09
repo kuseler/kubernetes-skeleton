@@ -4,11 +4,11 @@ A lightweight, GitOps-driven local Kubernetes testing ground built with **k3d** 
 
 ## Architecture
 
-- **Cluster**: Single-node k3s (`rancher/k3s:v1.36.7-k3s1`) via `k3d-config.yaml`, exposing Traefik on `localhost:8080` (`*.localhost`) and a local registry at `k3d-registry.localhost:5000`.
+- **Cluster**: Single-node k3s (`rancher/k3s:v1.36.7-k3s1`) via `k3d-config.yaml`, exposing Traefik on `localhost:8080` (HTTP) and `localhost:8443` (HTTPS, built-in self-signed cert) for `*.localhost`, plus a local registry at `k3d-registry.localhost:5000`.
 - **GitOps dependency order** (`clusters/local/`):
-  1. `infra-controllers` (`infrastructure/controllers/`) — HelmRepositories, `monitoring` namespace, and observability HelmReleases (`kube-prometheus-stack`, `loki`, `tempo`, `alloy`).
-  2. `infra-configs` (`infrastructure/configs/`, `dependsOn: [infra-controllers]`) — Grafana Traefik Ingress (`grafana.localhost`).
-  3. `apps` (`apps/`, `dependsOn: [infra-controllers, infra-configs]`) — Workloads such as `sample-app` (`app.localhost`).
+  1. `infra-controllers` (`infrastructure/controllers/`) — HelmRepositories, `monitoring` namespace + observability HelmReleases (`kube-prometheus-stack`, `loki`, `tempo`, `alloy`), and `authelia` namespace + `authelia` SSO HelmRelease.
+  2. `infra-configs` (`infrastructure/configs/`, `dependsOn: [infra-controllers]`) — Grafana Ingress (`grafana.localhost`), Authelia Ingress (`auth.dev.localhost`), and reusable Traefik ForwardAuth middleware (`default/authelia`).
+  3. `apps` (`apps/`, `dependsOn: [infra-controllers, infra-configs]`) — Workloads such as `sample-app` (`https://app.dev.localhost:8443`, protected by Authelia).
 - **Observability**:
   - **Prometheus**: 24h retention, Alertmanager disabled to save RAM.
   - **Loki**: `SingleBinary` mode with filesystem storage and 24h retention.
@@ -40,8 +40,20 @@ task down
 
 ### Local Endpoints
 
+- **Authelia SSO**: [https://auth.dev.localhost:8443](https://auth.dev.localhost:8443) (local dev user: `dev` / `password`; accept Traefik's self-signed TLS warning once)
+- **Sample App (Authelia-protected)**: [https://app.dev.localhost:8443](https://app.dev.localhost:8443)
 - **Grafana**: [http://grafana.localhost:8080](http://grafana.localhost:8080) (anonymous Admin enabled, or `admin` / `admin`)
-- **Sample App**: [http://app.localhost:8080](http://app.localhost:8080)
+
+*(Authelia-protected routes use `*.dev.localhost` so Authelia and browsers can share a valid cookie domain while remaining 100% offline under `*.localhost`.)*
+
+To protect new apps in the `default` namespace with Authelia, use a `*.dev.localhost` host and add these annotations to their `Ingress`:
+
+```yaml
+annotations:
+  traefik.ingress.kubernetes.io/router.entrypoints: websecure
+  traefik.ingress.kubernetes.io/router.tls: "true"
+  traefik.ingress.kubernetes.io/router.middlewares: default-authelia@kubernetescrd
+```
 
 ## Linting & Renovate
 

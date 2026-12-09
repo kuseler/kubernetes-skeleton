@@ -3,3 +3,5 @@ kind: Kustomization
 resources:
   - grafana-ingress.yaml
   - dashboards
+  - authelia-ingress.yaml
+  - authelia-middleware.yaml

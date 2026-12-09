@@ -30,7 +30,15 @@ Create `apps/<app-name>/` with three files:
 - **`apps/<app-name>/ingress.yaml`**:
   - `apiVersion: networking.k8s.io/v1`, `kind: Ingress` in `metadata.namespace: default`.
   - Set `spec.ingressClassName: traefik`.
-  - Expose at host `<app-name>.localhost` (accessible locally at `http://<app-name>.localhost:8080`).
+  - Expose via Traefik:
+    - **Plain HTTP** (`<app-name>.localhost` at `http://<app-name>.localhost:8080`): no extra annotations required.
+    - **Protected by Authelia** (`<app-name>.dev.localhost` at `https://<app-name>.dev.localhost:8443`): add the following Traefik annotations (uses `*.dev.localhost` so cookies are shared with `auth.dev.localhost`):
+      ```yaml
+      annotations:
+        traefik.ingress.kubernetes.io/router.entrypoints: websecure
+        traefik.ingress.kubernetes.io/router.tls: "true"
+        traefik.ingress.kubernetes.io/router.middlewares: default-authelia@kubernetescrd
+      ```
 
 ## 2. Register in `apps/kustomization.yaml`
 

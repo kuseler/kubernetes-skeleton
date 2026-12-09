@@ -4,8 +4,12 @@ resources:
   - repositories/prometheus-community.yaml
   - repositories/grafana.yaml
   - repositories/grafana-community.yaml
+  - repositories/authelia.yaml
   - monitoring/namespace.yaml
   - monitoring/kube-prometheus-stack.yaml
   - monitoring/loki.yaml
   - monitoring/tempo.yaml
   - monitoring/alloy.yaml
+  - authelia/namespace.yaml
+  - authelia/configmaps.yaml
+  - authelia/authelia.yaml
