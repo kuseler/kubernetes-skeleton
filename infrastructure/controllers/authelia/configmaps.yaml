@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authelia-users
+  namespace: authelia
+data:
+  users_database.yml: |
+    users:
+      dev:
+        disabled: false
+        displayname: Local Dev
+        # Local dev password: "password"
+        password: "$argon2id$v=19$m=65536,t=3,p=4$tnfNB1Gydkz59RmMo9nRuQ$aAZ6BvGNMDFiQhHmnR/cA+TH/JCGi1YoZdMeV7LtZX4"
+        email: dev@dev.localhost
+        groups:
+          - admins
+          - dev
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: authelia-session-override
+  namespace: authelia
+data:
+  session.yaml: |
+    session:
+      cookies:
+        - domain: dev.localhost
+          authelia_url: https://auth.dev.localhost:8443
+          default_redirection_url: https://app.dev.localhost:8443

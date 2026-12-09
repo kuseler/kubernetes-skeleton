@@ -1,0 +1,87 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: authelia
+  namespace: authelia
+spec:
+  interval: 30m
+  timeout: 10m
+  chart:
+    spec:
+      chart: authelia
+      version: "0.11.23"
+      sourceRef:
+        kind: HelmRepository
+        name: authelia
+        namespace: flux-system
+      interval: 12h
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    pod:
+      kind: Deployment
+      replicas: 1
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+      extraVolumes:
+        - name: users-database
+          configMap:
+            name: authelia-users
+        - name: session-override
+          configMap:
+            name: authelia-session-override
+      extraVolumeMounts:
+        - name: users-database
+          mountPath: /etc/authelia/users
+          readOnly: true
+        - name: session-override
+          mountPath: /etc/authelia/override
+          readOnly: true
+    persistence:
+      enabled: true
+      size: 100Mi
+    configMap:
+      extraConfigs:
+        - /etc/authelia/override/session.yaml
+      theme: dark
+      default_2fa_method: ""
+      authentication_backend:
+        password_reset:
+          disable: true
+        file:
+          enabled: true
+          path: /etc/authelia/users/users_database.yml
+      access_control:
+        default_policy: deny
+        rules:
+          - domain: "*.dev.localhost"
+            policy: one_factor
+      session:
+        cookies:
+          - subdomain: auth
+            domain: dev.localhost
+            default_redirection_url: https://app.dev.localhost:8443
+        encryption_key:
+          value: local-dev-insecure-session-encryption-key-change-me
+      identity_validation:
+        reset_password:
+          secret:
+            value: local-dev-insecure-jwt-hmac-secret-change-me
+      storage:
+        encryption_key:
+          value: local-dev-insecure-storage-encryption-key-change-me
+        local:
+          enabled: true
+          path: /config/db.sqlite3
+      notifier:
+        filesystem:
+          enabled: true
+          filename: /config/notification.txt
