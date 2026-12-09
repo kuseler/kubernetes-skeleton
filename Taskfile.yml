@@ -15,9 +15,15 @@ tasks:
       - task --list
 
   up:
-    desc: Create the local k3d cluster and registry
+    desc: Create the local k3d cluster and registry, and restore FluxCD
     cmds:
       - k3d cluster create --config k3d-config.yaml
+      - kubectl apply --server-side -k clusters/local/flux-system
+      - >-
+        flux create secret git flux-system
+        --url=https://github.com/kuseler/kubernetes-skeleton
+        --username=git
+        --password="$(gh auth token)"
 
   bootstrap:
     desc: Bootstrap FluxCD against GITHUB_USER/GITHUB_REPO
