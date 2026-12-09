@@ -3,10 +3,14 @@ kind: Ingress
 metadata:
   name: sample-app
   namespace: default
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: default-authelia@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
-    - host: app.localhost
+    - host: app.dev.localhost
       http:
         paths:
           - path: /

@@ -272,7 +272,7 @@ for name, url in repos.items():
     subprocess.run(base_cmd + ["repo", "add", name, url], check=True)
 subprocess.run(base_cmd + ["repo", "update"], check=True)
 
-for f in sorted((root / "infrastructure/controllers/monitoring").glob("*.yaml")):
+for f in sorted((root / "infrastructure/controllers").rglob("*.yaml")):
     lines = f.read_text().splitlines()
     if parse_field(lines, ["kind"]) != "HelmRelease":
         continue
